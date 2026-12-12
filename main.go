@@ -29,6 +29,17 @@ var trayIcon []byte
 // Version returns the application version (embedded at build time).
 func (s *TaskService) Version() string { return strings.TrimSpace(version) }
 
+// windowProgramName picks the program name GTK derives the window app-id
+// from. Inside snap confinement SNAP is always set, and the desktop file is
+// thoughtstudio_thoughtstudio.desktop; everywhere else the freedesktop id
+// matches the flatpak launcher.
+func windowProgramName() string {
+	if os.Getenv("SNAP") != "" {
+		return "thoughtstudio_thoughtstudio"
+	}
+	return "com.guavatree.thoughtstudio"
+}
+
 // dataDir resolves the per-OS application data directory.
 func dataDir() (string, error) {
 	var base string
@@ -120,6 +131,12 @@ func main() {
 			// Must match the flatpak app-id so WebKit's sandboxed web
 			// process may own its a11y bus name.
 			ApplicationID: "com.guavatree.thoughtstudio",
+			// GTK takes the window's app-id from the program name, and GNOME
+			// matches windows to launchers by that id. snapd renames desktop
+			// files to <snap>_<app>.desktop, so inside a snap the program name
+			// must differ from the flatpak one or the window shows a generic
+			// fallback icon.
+			ProgramName: windowProgramName(),
 		},
 		SingleInstance: &application.SingleInstanceOptions{
 			// The lock name must be ownable inside both sandboxes: flatpak

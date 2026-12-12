@@ -16,3 +16,4 @@ thoughtcompass
 # snap build artifacts
 build/snap/project/src/
 build/snap/project/*.snap
+build/wails-overlay/out/
