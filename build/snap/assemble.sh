@@ -26,5 +26,8 @@ cp build/appicon.png "$SRC/appicon.png"
 mkdir -p "$SRC/build"
 cp build/thoughtcompass-icon.png "$SRC/build/" 2>/dev/null || true
 cp build/snap/gui/thoughtstudio.desktop "$SRC/thoughtstudio.desktop"
+# snap/gui lands in meta/gui inside the snap — the desktop file snapd rewrites
+# for the host. Keep it in lockstep with the in-snap copy.
+cp build/snap/gui/thoughtstudio.desktop build/snap/project/snap/gui/thoughtstudio.desktop
 echo "== payload size =="
 du -sh "$SRC"
