@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtstudio.desktop</launchable>
   <releases>
+    <release version="0.27.3" date="2026-12-13">
+      <description><p>Fix (snap packages): windows now show the Thought Studio icon instead of a generic cog. Fix (snap packages): the tray icon right-click menu now works — confined snaps were silently blocked from serving their menu, an upstream issue in the Wails framework now fixed with a patched build.</p></description>
+    </release>
     <release version="0.27.2" date="2026-12-12">
       <description><p>New: Discord community link in the activity bar — join other users and shape the app's development.</p></description>
     </release>
