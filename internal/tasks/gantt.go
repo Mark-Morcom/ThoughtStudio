@@ -177,7 +177,7 @@ func (s *Service) tasksForGantt(listID *string) ([]Task, error) {
 func (s *Service) ganttEdges() ([]DepEdge, error) {
 	rows, err := s.readQuery(s.ctx(), `
 SELECT d.depends_on, d.task_id FROM task_deps d
-JOIN tasks a ON a.id=d.depends_on AND a.deleted_at IS NULL
+JOIN tasks a ON a.id=d.depends_on AND a.deleted_at IS NULL AND d.deleted_at IS NULL
 JOIN tasks b ON b.id=d.task_id AND b.deleted_at IS NULL`)
 	if err != nil {
 		return nil, err

@@ -44,8 +44,8 @@ func (s *Service) EnvironmentScope(id string) (EnvironmentScope, error) {
 		query string
 		ids   *[]string
 	}{
-		{`SELECT list_id FROM workspace_lists WHERE workspace_id=? ORDER BY list_id`, &scope.ListIDs},
-		{`SELECT task_id FROM workspace_roots WHERE workspace_id=? ORDER BY task_id`, &scope.RootIDs},
+		{`SELECT list_id FROM workspace_lists WHERE workspace_id=? AND deleted_at IS NULL ORDER BY list_id`, &scope.ListIDs},
+		{`SELECT task_id FROM workspace_roots WHERE workspace_id=? AND deleted_at IS NULL ORDER BY task_id`, &scope.RootIDs},
 	} {
 		rows, err := s.db.DB().QueryContext(s.ctx(), member.query, id)
 		if err != nil {
@@ -114,19 +114,19 @@ func (s *Service) SaveEnvironmentScope(id string, scope EnvironmentScope) (Envir
 		if n, err := result.RowsAffected(); err != nil || n != 1 {
 			return ErrScopeChanged
 		}
-		if _, err := tx.Exec(`DELETE FROM workspace_lists WHERE workspace_id=?`, id); err != nil {
+		if _, err := tx.Exec(`UPDATE workspace_lists SET deleted_at=? WHERE workspace_id=? AND deleted_at IS NULL`, now(), id); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`DELETE FROM workspace_roots WHERE workspace_id=?`, id); err != nil {
+		if _, err := tx.Exec(`UPDATE workspace_roots SET deleted_at=? WHERE workspace_id=? AND deleted_at IS NULL`, now(), id); err != nil {
 			return err
 		}
 		for _, listID := range scope.ListIDs {
-			if _, err := tx.Exec(`INSERT INTO workspace_lists(workspace_id,list_id) VALUES(?,?)`, id, listID); err != nil {
+			if _, err := tx.Exec(`INSERT INTO workspace_lists(workspace_id,list_id) VALUES(?,?) ON CONFLICT(workspace_id,list_id) DO UPDATE SET deleted_at=NULL`, id, listID); err != nil {
 				return err
 			}
 		}
 		for _, rootID := range scope.RootIDs {
-			if _, err := tx.Exec(`INSERT INTO workspace_roots(workspace_id,task_id) VALUES(?,?)`, id, rootID); err != nil {
+			if _, err := tx.Exec(`INSERT INTO workspace_roots(workspace_id,task_id) VALUES(?,?) ON CONFLICT(workspace_id,task_id) DO UPDATE SET deleted_at=NULL`, id, rootID); err != nil {
 				return err
 			}
 		}
@@ -149,9 +149,9 @@ func (s *Service) SaveEnvironmentScope(id string, scope EnvironmentScope) (Envir
 const scopeCTE = `WITH RECURSIVE environment_task_ids(id) AS (
  SELECT t.id FROM tasks t JOIN lists l ON l.id=t.list_id
  WHERE t.deleted_at IS NULL AND l.deleted_at IS NULL AND EXISTS (
-  SELECT 1 FROM workspaces w WHERE w.id=@environment AND (
-   w.scope_mode='all' OR EXISTS (SELECT 1 FROM workspace_lists m WHERE m.workspace_id=w.id AND m.list_id=t.list_id)
-   OR EXISTS (SELECT 1 FROM workspace_roots m WHERE m.workspace_id=w.id AND m.task_id=t.id)))
+  SELECT 1 FROM workspaces w WHERE w.id=@environment AND w.deleted_at IS NULL AND (
+   w.scope_mode='all' OR EXISTS (SELECT 1 FROM workspace_lists m WHERE m.workspace_id=w.id AND m.list_id=t.list_id AND m.deleted_at IS NULL)
+   OR EXISTS (SELECT 1 FROM workspace_roots m WHERE m.workspace_id=w.id AND m.task_id=t.id AND m.deleted_at IS NULL)))
  UNION
  SELECT t.id FROM tasks t JOIN environment_task_ids p ON p.id=t.parent_id
  JOIN lists l ON l.id=t.list_id WHERE t.deleted_at IS NULL AND l.deleted_at IS NULL
@@ -159,8 +159,8 @@ const scopeCTE = `WITH RECURSIVE environment_task_ids(id) AS (
  SELECT t.rowid, t.* FROM tasks t JOIN environment_task_ids v ON v.id=t.id
 ), environment_lists AS (
  SELECT l.rowid, l.* FROM lists l WHERE EXISTS (
-  SELECT 1 FROM workspaces w WHERE w.id=@environment AND (w.scope_mode='all'
-   OR EXISTS (SELECT 1 FROM workspace_lists m WHERE m.workspace_id=w.id AND m.list_id=l.id)
+  SELECT 1 FROM workspaces w WHERE w.id=@environment AND w.deleted_at IS NULL AND (w.scope_mode='all'
+   OR EXISTS (SELECT 1 FROM workspace_lists m WHERE m.workspace_id=w.id AND m.list_id=l.id AND m.deleted_at IS NULL)
    OR EXISTS (SELECT 1 FROM environment_tasks t WHERE t.list_id=l.id)))
 )`
 
@@ -216,7 +216,7 @@ func (s *Service) checkScopeCreation(tx *sql.Tx, listID string, parentID *string
 			return err
 		}
 	} else {
-		if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM lists l WHERE l.id=? AND l.deleted_at IS NULL AND (?='all' OR EXISTS(SELECT 1 FROM workspace_lists m WHERE m.workspace_id=? AND m.list_id=l.id)))`, listID, mode, s.environmentID).Scan(&allowed); err != nil {
+		if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM lists l WHERE l.id=? AND l.deleted_at IS NULL AND (?='all' OR EXISTS(SELECT 1 FROM workspace_lists m WHERE m.workspace_id=? AND m.list_id=l.id AND m.deleted_at IS NULL)))`, listID, mode, s.environmentID).Scan(&allowed); err != nil {
 			return err
 		}
 	}

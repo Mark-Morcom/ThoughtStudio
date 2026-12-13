@@ -28,7 +28,8 @@ func (s *Service) AddDependency(taskID, depID string) error {
 			return err
 		}
 		_, err := tx.ExecContext(s.ctx(),
-			`INSERT OR IGNORE INTO task_deps(task_id, depends_on, created_at) VALUES(?,?,?)`,
+			`INSERT INTO task_deps(task_id, depends_on, created_at) VALUES(?,?,?)
+			ON CONFLICT(task_id, depends_on) DO UPDATE SET deleted_at=NULL`,
 			taskID, depID, now())
 		return err
 	})
@@ -45,7 +46,7 @@ func assertNoPathTx(ctx context.Context, tx *sql.Tx, taskID, depID string) error
 		if cur == taskID {
 			return ErrDependencyCycle
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT depends_on FROM task_deps WHERE task_id=?`, cur)
+		rows, err := tx.QueryContext(ctx, `SELECT depends_on FROM task_deps WHERE task_id=? AND deleted_at IS NULL`, cur)
 		if err != nil {
 			return err
 		}
@@ -68,7 +69,7 @@ func assertNoPathTx(ctx context.Context, tx *sql.Tx, taskID, depID string) error
 // RemoveDependency drops a finish-to-start edge (idempotent).
 func (s *Service) RemoveDependency(taskID, depID string) error {
 	res, err := s.db.DB().ExecContext(s.ctx(),
-		`DELETE FROM task_deps WHERE task_id=? AND depends_on=?`, taskID, depID)
+		`UPDATE task_deps SET deleted_at=? WHERE task_id=? AND depends_on=? AND deleted_at IS NULL`, now(), taskID, depID)
 	if err != nil {
 		return err
 	}
@@ -80,7 +81,7 @@ func (s *Service) Dependencies(taskID string) ([]Task, error) {
 	rows, err := s.db.DB().QueryContext(s.ctx(),
 		`SELECT `+taskCols+` FROM tasks t
 		 JOIN task_deps d ON d.depends_on=t.id
-		 WHERE d.task_id=? AND t.deleted_at IS NULL
+		 WHERE d.task_id=? AND d.deleted_at IS NULL AND t.deleted_at IS NULL
 		 ORDER BY t.sort_order, t.rowid`, taskID)
 	if err != nil {
 		return nil, err

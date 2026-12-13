@@ -110,7 +110,7 @@ func (s *Service) attachChildTitles(ctx context.Context, q interface {
 // Milestones lists workflow columns in order.
 func (s *Service) Milestones() ([]Milestone, error) {
 	rows, err := s.readQuery(s.ctx(),
-		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones ORDER BY sort_order, rowid`)
+		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones WHERE deleted_at IS NULL ORDER BY sort_order, rowid`)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func (s *Service) propagateMilestoneTx(ctx context.Context, tx *sql.Tx, id strin
 		var target sql.NullString
 		if err := tx.QueryRowContext(ctx, `
 SELECT m.id FROM tasks t JOIN milestones m ON m.id=t.milestone_id
-WHERE t.parent_id=? AND t.deleted_at IS NULL AND t.completed_at IS NULL
+WHERE t.parent_id=? AND t.deleted_at IS NULL AND t.completed_at IS NULL AND m.deleted_at IS NULL
 ORDER BY m.sort_order DESC, m.id DESC LIMIT 1`, a).Scan(&target); err != nil {
 			return err
 		}
@@ -297,7 +297,7 @@ func (s *Service) DeleteMilestone(id string) error {
 			return err
 		}
 		var count int
-		if err := tx.QueryRowContext(s.ctx(), `SELECT COUNT(*) FROM milestones`).Scan(&count); err != nil {
+		if err := tx.QueryRowContext(s.ctx(), `SELECT COUNT(*) FROM milestones WHERE deleted_at IS NULL`).Scan(&count); err != nil {
 			return err
 		}
 		if count <= 1 {
@@ -305,7 +305,7 @@ func (s *Service) DeleteMilestone(id string) error {
 		}
 		var target string
 		if err := tx.QueryRowContext(s.ctx(),
-			`SELECT id FROM milestones WHERE id<>? ORDER BY sort_order, id LIMIT 1`, id).Scan(&target); err != nil {
+			`SELECT id FROM milestones WHERE id<>? AND deleted_at IS NULL ORDER BY sort_order, id LIMIT 1`, id).Scan(&target); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(s.ctx(),
@@ -318,7 +318,7 @@ func (s *Service) DeleteMilestone(id string) error {
 			target, id); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(s.ctx(), `DELETE FROM milestones WHERE id=?`, id)
+		_, err := tx.ExecContext(s.ctx(), `UPDATE milestones SET deleted_at=? WHERE id=?`, now(), id)
 		return err
 	})
 }
@@ -328,7 +328,7 @@ func (s *Service) WIPCount() (int, error) {
 	var n int
 	err := s.readRow(s.ctx(), `
 SELECT COUNT(*) FROM tasks t JOIN milestones m ON m.id=t.milestone_id
-WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND m.is_wip=1`).Scan(&n)
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND m.is_wip=1 AND m.deleted_at IS NULL`).Scan(&n)
 	return n, err
 }
 
@@ -338,7 +338,7 @@ func (s *Service) milestoneByID(ctx context.Context, tx *sql.Tx, id string) (Mil
 	var m Milestone
 	var done, wip, rec int
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones WHERE id=?`, id).
+		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones WHERE id=? AND deleted_at IS NULL`, id).
 		Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip, &rec)
 	if errors.Is(err, sql.ErrNoRows) {
 		return m, ErrNotFound
@@ -353,7 +353,7 @@ func (s *Service) doneMilestoneID(ctx context.Context, q interface {
 }) (string, error) {
 	var id string
 	err := q.QueryRowContext(ctx,
-		`SELECT id FROM milestones WHERE is_done=1 ORDER BY sort_order, id LIMIT 1`).Scan(&id)
+		`SELECT id FROM milestones WHERE is_done=1 AND deleted_at IS NULL ORDER BY sort_order, id LIMIT 1`).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		// No done column defined: none — return "" and let callers skip.
 		return "", nil

@@ -201,6 +201,20 @@ CREATE TABLE events (
 CREATE INDEX idx_events_env ON events(environment_id, day) WHERE deleted_at IS NULL;
 `},
 	{14, "sync-ready uuid identity", ``},
+	{15, "tombstone completeness", `
+ALTER TABLE milestones ADD COLUMN deleted_at INTEGER;
+ALTER TABLE task_deps ADD COLUMN deleted_at INTEGER;
+ALTER TABLE workspaces ADD COLUMN deleted_at INTEGER;
+ALTER TABLE workspace_lists ADD COLUMN deleted_at INTEGER;
+ALTER TABLE workspace_roots ADD COLUMN deleted_at INTEGER;
+
+-- Tombstoned workspaces release their names: deletion must not permanently
+-- reserve what sync may later resurrect or the user recreate.
+DROP INDEX workspaces_name_unique;
+CREATE UNIQUE INDEX workspaces_name_unique ON workspaces(name COLLATE NOCASE) WHERE deleted_at IS NULL;
+
+CREATE INDEX idx_milestones_active ON milestones(sort_order) WHERE deleted_at IS NULL;
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

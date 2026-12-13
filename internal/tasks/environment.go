@@ -23,7 +23,7 @@ type EnvironmentSnapshot struct {
 }
 
 func (s *Service) Environments() ([]Environment, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT w.id,w.name,s.revision FROM workspaces w JOIN workspace_sessions s ON s.workspace_id=w.id ORDER BY w.sort_order,w.id`)
+	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT w.id,w.name,s.revision FROM workspaces w JOIN workspace_sessions s ON s.workspace_id=w.id WHERE w.deleted_at IS NULL ORDER BY w.sort_order,w.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func environmentName(tx *sql.Tx, id, name string) (string, error) {
 	if !utf8.ValidString(name) || utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 80 || strings.ContainsFunc(name, unicode.IsControl) {
 		return "", errors.New("environment names must contain 1–80 characters without control characters")
 	}
-	rows, err := tx.Query(`SELECT id,name FROM workspaces`)
+	rows, err := tx.Query(`SELECT id,name FROM workspaces WHERE deleted_at IS NULL`)
 	if err != nil {
 		return "", err
 	}
@@ -88,7 +88,7 @@ func (s *Service) createEnvironment(name, payload string) (Environment, error) {
 			return err
 		}
 		var count int
-		if err := tx.QueryRow(`SELECT COUNT(*) FROM workspaces`).Scan(&count); err != nil {
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM workspaces WHERE deleted_at IS NULL`).Scan(&count); err != nil {
 			return err
 		}
 		if count >= 32 {
@@ -125,7 +125,7 @@ func (s *Service) RenameEnvironment(id, previousName, name string) error {
 
 func (s *Service) ActiveEnvironment() (string, error) {
 	var id string
-	err := s.db.DB().QueryRowContext(s.ctx(), `SELECT COALESCE((SELECT value FROM settings WHERE key='active_workspace' AND value IN (SELECT id FROM workspaces)),'everything')`).Scan(&id)
+	err := s.db.DB().QueryRowContext(s.ctx(), `SELECT COALESCE((SELECT value FROM settings WHERE key='active_workspace' AND value IN (SELECT id FROM workspaces WHERE deleted_at IS NULL)),'everything')`).Scan(&id)
 	return id, err
 }
 
@@ -168,8 +168,16 @@ func (s *Service) DeleteEnvironment(id string, revision int64) error {
 		if n, err := result.RowsAffected(); err != nil || n != 1 {
 			return errors.New("environment changed elsewhere; refresh before deleting")
 		}
-		_, err = tx.Exec(`DELETE FROM workspaces WHERE id=?`, id)
-		return err
+		if _, err := tx.Exec(`UPDATE workspaces SET deleted_at=? WHERE id=?`, now(), id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE workspace_lists SET deleted_at=? WHERE workspace_id=? AND deleted_at IS NULL`, now(), id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE workspace_roots SET deleted_at=? WHERE workspace_id=? AND deleted_at IS NULL`, now(), id); err != nil {
+			return err
+		}
+		return nil
 	})
 }
 
