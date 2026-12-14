@@ -215,6 +215,14 @@ CREATE UNIQUE INDEX workspaces_name_unique ON workspaces(name COLLATE NOCASE) WH
 
 CREATE INDEX idx_milestones_active ON milestones(sort_order) WHERE deleted_at IS NULL;
 `},
+	{16, "completion archive lifecycle", `
+-- Completion lifecycle: archived_at records explicit archival; archive_pinned
+-- exempts a completed task from automatic (derived) archival. Automatic
+-- archival itself is computed from completed_at + the retention setting, so
+-- no background sweep is needed.
+ALTER TABLE tasks ADD COLUMN archived_at INTEGER;
+ALTER TABLE tasks ADD COLUMN archive_pinned INTEGER NOT NULL DEFAULT 0;
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

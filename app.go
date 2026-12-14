@@ -50,7 +50,22 @@ func (s *TaskService) AllTasks(envID string) ([]tasks.Task, error) {
 	return s.scoped(envID).AllTasks()
 }
 func (s *TaskService) Completed(envID string) ([]tasks.Task, error) {
-	return s.scoped(envID).Completed()
+	return s.scoped(envID).Archived()
+}
+func (s *TaskService) Archived(envID string) ([]tasks.Task, error) {
+	return s.scoped(envID).Archived()
+}
+func (s *TaskService) ArchiveTask(envID, id string) error {
+	return s.scoped(envID).ArchiveTask(id)
+}
+func (s *TaskService) UnarchiveTask(envID, id string) error {
+	return s.scoped(envID).UnarchiveTask(id)
+}
+func (s *TaskService) SetArchivePinned(envID, id string, pinned bool) error {
+	return s.scoped(envID).SetArchivePinned(id, pinned)
+}
+func (s *TaskService) CompletedSince(envID string, since int64) (int64, error) {
+	return s.scoped(envID).CompletedSince(since)
 }
 func (s *TaskService) Detail(envID string, id string) (tasks.TaskDetail, error) {
 	return s.scoped(envID).Detail(id)

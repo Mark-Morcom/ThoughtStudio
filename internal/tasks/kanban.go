@@ -28,6 +28,12 @@ func (s *Service) Board(listID, parentID *string) ([]Milestone, error) {
 	default:
 		where = `t.parent_id IS NULL`
 	}
+	// Archived completed work leaves the board; recent completions stay in
+	// Done for the retention window (see archive.go).
+	retention := s.archiveRetentionHours()
+	arch, archArgs := s.archiveClause("t")
+	where += ` AND NOT (` + arch + `)`
+	args = append(args, archArgs...)
 	rows, err := s.readQuery(s.ctx(),
 		`SELECT `+taskCols+`,
 		(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL),
@@ -45,6 +51,7 @@ func (s *Service) Board(listID, parentID *string) ([]Milestone, error) {
 		if err != nil {
 			return nil, err
 		}
+		s.archiveAt(&t, retention)
 		byMs[t.MilestoneID] = append(byMs[t.MilestoneID], t)
 	}
 	if err := rows.Err(); err != nil {

@@ -202,32 +202,8 @@ ORDER BY t.list_id, t.sort_order, t.rowid`)
 	return out, rows.Err()
 }
 
-// Completed returns archive roots: completed tasks with no completed ancestor.
-func (s *Service) Completed() ([]Task, error) {
-	rows, err := s.readQuery(s.ctx(), `
-WITH RECURSIVE completed_roots(id) AS (
-    SELECT t.id FROM tasks t
-    WHERE t.deleted_at IS NULL AND t.completed_at IS NOT NULL
-      AND NOT EXISTS (
-          SELECT 1 FROM tasks p
-          WHERE p.id = t.parent_id AND p.deleted_at IS NULL AND p.completed_at IS NOT NULL)
-)
-SELECT `+taskCols+` FROM tasks t JOIN completed_roots r ON t.id=r.id
-ORDER BY t.completed_at DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Task{}
-	for rows.Next() {
-		t, err := scanTask(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
-}
+// Completed is kept as a thin alias for Archived for compatibility.
+func (s *Service) Completed() ([]Task, error) { return s.Archived() }
 
 func (s *Service) Detail(id string) (TaskDetail, error) {
 	var d TaskDetail
@@ -337,18 +313,21 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 	for rows.Next() {
 		var t Task
 		var parent sql.NullString
-			var completed, lastOpened sql.NullInt64
+		var completed, lastOpened, archived sql.NullInt64
 		var due, start, finish sql.NullString
-		var focus, milestone int
+		var focus, milestone, pinned int
 		var lname string
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone, &lname); err != nil {
+			&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone,
+			&archived, &pinned, &lname); err != nil {
 			return nil, err
 		}
 		t.ParentID, t.DueDate, t.CompletedAt = nsStr(parent), nsStr(due), ns(completed)
 		t.StartDate, t.FinishDate = nsStr(start), nsStr(finish)
 		t.LastOpenedAt = ns(lastOpened)
+		t.ArchivedAt = ns(archived)
+		t.ArchivePinned = pinned != 0
 		t.IsFocus = focus != 0
 		t.IsGanttMilestone = milestone != 0
 		hits = append(hits, struct {
@@ -544,7 +523,7 @@ func (s *Service) ReopenTask(id string) error {
 			return nil
 		}
 		if _, err := tx.ExecContext(s.ctx(),
-			`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
+			`UPDATE tasks SET completed_at=NULL, archived_at=NULL, archive_pinned=0, updated_at=? WHERE id=?`, now(), id); err != nil {
 			return err
 		}
 		if err := logEventTx(s.ctx(), tx, id, "reopened", ""); err != nil {

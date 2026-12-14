@@ -173,11 +173,23 @@ func TestArchiveRootsAndRestore(t *testing.T) {
 	if err := s.CompleteTask(b.ID); err != nil {
 		t.Fatal(err)
 	}
-	roots, err := s.Completed()
+	// Fresh completions are not archived yet — they sit in Done for the
+	// retention window.
+	roots, err := s.Archived()
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Only 'a' is an archive root; 'b' nests under it.
+	if len(roots) != 0 {
+		t.Fatalf("archive roots before archival: %+v", roots)
+	}
+	// Archiving the parent nests b under it as a single root.
+	if err := s.ArchiveTask(a.ID); err != nil {
+		t.Fatal(err)
+	}
+	roots, err = s.Archived()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(roots) != 1 || roots[0].ID != a.ID {
 		t.Fatalf("archive roots: %+v", roots)
 	}
@@ -192,6 +204,14 @@ func TestArchiveRootsAndRestore(t *testing.T) {
 	}
 	if completed(t, s, a.ID) || completed(t, s, b.ID) {
 		t.Fatal("restore failed")
+	}
+	// Reopening cleared the archive state too.
+	det, err := s.Detail(a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if det.Task.ArchivedAt != nil || det.Task.ArchivePinned {
+		t.Fatal("reopen must clear archive state")
 	}
 }
 

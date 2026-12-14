@@ -196,7 +196,7 @@
     refreshKey++
     if (view === 'dashboard') await loadDashboard()
     if (view === 'all') allTasks = await TaskService.AllTasks()
-    if (view === 'completed') archived = await TaskService.Completed()
+    if (view === 'completed') await loadArchive()
     if (view === 'search' && query.trim()) await doSearch()
     if (view === 'today') await loadToday()
     if (detailID) { /* panel reloads itself via $effect */ }
@@ -219,7 +219,7 @@
     TaskService.SetSetting('last_view', v)
     if (v === 'dashboard') await loadDashboard()
     if (v === 'all') allTasks = await TaskService.AllTasks()
-    if (v === 'completed') archived = await TaskService.Completed()
+    if (v === 'completed') await loadArchive()
     if (v === 'today') await loadToday()
     if (v === 'settings') { dbPath = await BackupService.DatabasePath(); await loadSettings(); appVersion = await TaskService.Version() }
     if (v === 'search') { results = null; await doSearch() }
@@ -344,7 +344,46 @@
     results = await TaskService.Search(query)
   }
 
+  // ---- archive view state ----
+  let archQuery = $state('')
+  let archRange = $state('all')
+  let archFrom = $state('')
+  let archTo = $state('')
+  let weekCompleted = $state(0)
+
+  async function loadArchive() {
+    archived = await TaskService.Archived()
+    const weekStart = Math.floor(Date.now() / 1000) - 7 * 86400
+    weekCompleted = await TaskService.CompletedSince(weekStart).catch(() => 0)
+  }
+
+  function archCutoff() {
+    const day = 86400
+    const nowSec = Math.floor(Date.now() / 1000)
+    switch (archRange) {
+      case 'today': return nowSec - (nowSec % day)
+      case 'week': return nowSec - 7 * day
+      case 'month': return nowSec - 30 * day
+      case 'year': return nowSec - 365 * day
+      case 'custom': return archFrom ? Math.floor(new Date(archFrom).getTime() / 1000) : 0
+      default: return 0
+    }
+  }
+
+  let filteredArchived = $derived(archived.filter(t => {
+    if (archQuery.trim() && !t.title.toLowerCase().includes(archQuery.trim().toLowerCase())) return false
+    const since = archCutoff()
+    if (since && (t.completedAt ?? 0) < since) return false
+    if (archRange === 'custom' && archTo && (t.completedAt ?? 0) > Math.floor(new Date(archTo).getTime() / 1000) + 86399) return false
+    return true
+  }))
+
   async function restoreFromArchive(t) {
+    await TaskService.UnarchiveTask(t.id)
+    await refresh()
+  }
+
+  async function reopenArchived(t) {
     await TaskService.ReopenTask(t.id)
     await refresh()
   }
@@ -799,11 +838,29 @@
 
     {:else if view === 'completed'}
       <h1>{tr('completed.title')}</h1>
-      {#each archived as t (t.id)}
+      {#if weekCompleted}<p class="arch-summary">{tr('archive.weekCount', { n: weekCompleted })}</p>{/if}
+      <div class="arch-filters">
+        <input class="search" placeholder={tr('archive.search')} bind:value={archQuery} />
+        <select bind:value={archRange}>
+          <option value="all">{tr('archive.range.all')}</option>
+          <option value="today">{tr('archive.range.today')}</option>
+          <option value="week">{tr('archive.range.week')}</option>
+          <option value="month">{tr('archive.range.month')}</option>
+          <option value="year">{tr('archive.range.year')}</option>
+          <option value="custom">{tr('archive.range.custom')}</option>
+        </select>
+        {#if archRange === 'custom'}
+          <input type="date" bind:value={archFrom} />
+          <input type="date" bind:value={archTo} />
+        {/if}
+      </div>
+      {#each filteredArchived as t (t.id)}
         <div class="arch-row">
           <button class="t done" onclick={() => openDetail(t.id)}>{t.title}</button>
+          {#if t.archivePinned}<span class="chip" title={tr('archive.pinned')}>●</span>{/if}
           <span class="due">{t.completedAt ? new Date(t.completedAt*1000).toLocaleDateString() : ''}</span>
-          <button class="mini" onclick={() => restoreFromArchive(t)}>{tr('completed.restore')}</button>
+          <button class="mini" onclick={() => restoreFromArchive(t)}>{tr('archive.restore')}</button>
+          <button class="mini" onclick={() => reopenArchived(t)}>{tr('archive.reopen')}</button>
         </div>
       {:else}<p class="empty">{tr('completed.empty')}</p>{/each}
 
@@ -851,6 +908,16 @@
             onchange={(e) => setPref('density', e.target.value)}>
             <option value="default">{tr('settings.spacing.default')}</option>
             <option value="spacious">{tr('settings.spacing.spacious')}</option>
+          </select>
+        </label>
+        <label class="srow">{tr('settings.archiveRetention')}
+          <select value={appSettings.archive_retention_hours ?? '48'}
+            onchange={(e) => setPref('archive_retention_hours', e.target.value)}>
+            <option value="0">{tr('settings.archive.immediately')}</option>
+            <option value="24">{tr('settings.archive.24h')}</option>
+            <option value="48">{tr('settings.archive.48h')}</option>
+            <option value="168">{tr('settings.archive.7d')}</option>
+            <option value="-1">{tr('settings.archive.never')}</option>
           </select>
         </label>
         <div class="srow col">
@@ -1025,6 +1092,11 @@
   .arch-row .done { text-decoration: line-through; color: var(--mute); }
   .arch-row .mini { border: 1px solid var(--line); background: var(--card); border-radius: 4px; padding: 2px 8px; font-size: 11.5px; cursor: pointer; color: var(--mute); }
   .arch-row .mini:hover { color: var(--accent); border-color: var(--accent); }
+  .arch-summary { color: var(--mute); font-size: 13px; margin: 4px 0 12px; }
+  .arch-filters { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .arch-filters .search { flex: 1; min-width: 160px; }
+  .arch-filters select, .arch-filters input[type="date"] { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 8px; font-size: 12.5px; color: var(--text); }
+  .arch-row .chip { color: var(--mute); font-size: 10px; }
   .search {
     width: 100%; max-width: 480px; padding: 7px 12px; border: 1px solid var(--line);
     border-radius: 6px; font-size: 14px; outline: none; margin-bottom: 12px;

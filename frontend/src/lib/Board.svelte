@@ -51,6 +51,32 @@
 
   function wipOf(m) { return m.tasks?.filter(t => !t.completedAt).length ?? 0 }
 
+  // Completed cards fade over their final 24h on the board before the
+  // retention window moves them to the archive (task.archiveAt, unix secs).
+  function fadeOpacity(t) {
+    if (!t.archiveAt) return 1
+    const left = t.archiveAt - Date.now() / 1000
+    if (left >= 86400) return 1
+    const f = Math.max(left, 0) / 86400
+    return 0.5 + 0.5 * f
+  }
+
+  async function togglePin(t) {
+    err = ''
+    try { await TaskService.SetArchivePinned(t.id, !t.archivePinned) }
+    catch (e) { err = String(e?.message ?? e); return }
+    await load()
+    onChanged?.()
+  }
+
+  async function archiveNow(t) {
+    err = ''
+    try { await TaskService.ArchiveTask(t.id) }
+    catch (e) { err = String(e?.message ?? e); return }
+    await load()
+    onChanged?.()
+  }
+
   async function moveTo(t, m) {
     if (m.isWip && wipLimit > 0 && !m.isDone) {
       const over = wipCount + 1 > wipLimit && t.milestoneId !== m.id
@@ -229,10 +255,15 @@
         <div class="cards">
           {#each m.tasks ?? [] as t (t.id)}
             <article class="card" class:done={t.completedAt} class:dragging={dragTask?.id === t.id} draggable="true"
+              style:opacity={fadeOpacity(t)}
               ondragstart={(e) => dragStart(e, t)} ondragend={() => { dragTask = null; dropM = null }}>
               <button class="card-title" onclick={() => onOpen?.(t.id)}>{t.title}</button>
               <div class="card-meta">
                 {#if t.dueDate}<span class="chip" class:overdue={t.dueDate.split(' ')[0] < new Date().toISOString().slice(0,10) && !t.completedAt}>{fmtDue(t.dueDate)}</span>{/if}
+                {#if t.archiveAt && t.archiveAt - Date.now()/1000 < 86400}
+                  <span class="chip" title={tr('board.archivesAt', { ts: new Date(t.archiveAt*1000).toLocaleString() })}>◷</span>
+                {/if}
+                {#if t.archivePinned}<span class="chip" title={tr('archive.pinned')}>●</span>{/if}
                 {#if t.priority === 2}<span class="chip hi">!</span>{/if}
                 {#if t.childCount}<span class="chip">{t.completedChildCount}/{t.childCount}</span>{/if}
               </div>
@@ -255,6 +286,10 @@
                 {#if !t.completedAt}
                   <button class="mini" title={tr('focus.markComplete')} onclick={() => complete(t)}>✓</button>
                 {:else}
+                  <button class="mini" class:sel={t.archivePinned}
+                    title={t.archivePinned ? tr('board.unpinDone') : tr('board.pinDone')}
+                    onclick={() => togglePin(t)}>●</button>
+                  <button class="mini" title={tr('board.archiveNow')} onclick={() => archiveNow(t)}>⇥</button>
                   <button class="mini" title={tr('completed.restore')}
                     onclick={async () => { err = ''; try { await TaskService.SetMilestone(t.id, columns[0].id) } catch (e) { err = String(e?.message ?? e); return } load(); onChanged?.() }}>↺</button>
                 {/if}
@@ -355,6 +390,7 @@
   }
   .mini { border: 1px solid var(--line); background: var(--card); border-radius: 4px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; color: var(--mute); }
   .mini:hover { border-color: var(--accent); color: var(--accent); }
+  .mini.sel { color: var(--accent); border-color: var(--accent); }
   .empty-col { font-size: 11.5px; color: var(--mute); text-align: center; margin: 12px 0; }
   .err { color: var(--danger); font-size: 13px; margin: 6px 0; }
   .wip-warn {

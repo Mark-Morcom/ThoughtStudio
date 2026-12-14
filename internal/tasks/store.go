@@ -19,17 +19,18 @@ var (
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,
 	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at,
 	t.is_focus, t.last_opened_at, t.milestone_id, t.start_date, t.finish_date,
-	t.is_gantt_milestone`
+	t.is_gantt_milestone, t.archived_at, t.archive_pinned`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
 	var parent sql.NullString
-	var completed, lastOpened sql.NullInt64
+	var completed, lastOpened, archived sql.NullInt64
 	var due, start, finish sql.NullString
-	var focus, milestone int
+	var focus, milestone, pinned int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-		&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone)
+		&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone,
+		&archived, &pinned)
 	if err != nil {
 		return t, err
 	}
@@ -39,6 +40,8 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	t.FinishDate = nsStr(finish)
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
+	t.ArchivedAt = ns(archived)
+	t.ArchivePinned = pinned != 0
 	t.IsFocus = focus != 0
 	t.IsGanttMilestone = milestone != 0
 	return t, nil
@@ -48,13 +51,13 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 func scanTaskAgg(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
 	var parent sql.NullString
-	var completed, lastOpened sql.NullInt64
+	var completed, lastOpened, archived sql.NullInt64
 	var due, start, finish sql.NullString
-	var focus, milestone int
+	var focus, milestone, pinned int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
 		&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone,
-		&t.ChildCount, &t.CompletedChildCount)
+		&archived, &pinned, &t.ChildCount, &t.CompletedChildCount)
 	if err != nil {
 		return t, err
 	}
@@ -64,6 +67,8 @@ func scanTaskAgg(row interface{ Scan(...any) error }) (Task, error) {
 	t.FinishDate = nsStr(finish)
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
+	t.ArchivedAt = ns(archived)
+	t.ArchivePinned = pinned != 0
 	t.IsFocus = focus != 0
 	t.IsGanttMilestone = milestone != 0
 	return t, nil
@@ -129,7 +134,7 @@ SELECT sid FROM sub`, id)
 func reopenTx(ctx context.Context, tx *sql.Tx, ids []string) error {
 	for _, id := range ids {
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
+			`UPDATE tasks SET completed_at=NULL, archived_at=NULL, archive_pinned=0, updated_at=? WHERE id=?`, now(), id); err != nil {
 			return err
 		}
 		if err := logEventTx(ctx, tx, id, "reopened", ""); err != nil {

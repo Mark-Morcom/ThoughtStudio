@@ -39,6 +39,11 @@ type Task struct {
 	Priority         Priority `json:"priority"`
 	SortOrder        int64    `json:"sortOrder"`
 	CompletedAt      *int64   `json:"completedAt"`
+	// ArchivedAt marks explicit archival; ArchivePinned exempts the task from
+	// auto-archival. ArchiveAt is the computed auto-archive time (board only).
+	ArchivedAt     *int64 `json:"archivedAt"`
+	ArchivePinned  bool   `json:"archivePinned"`
+	ArchiveAt      *int64 `json:"archiveAt,omitempty"`
 	CreatedAt        int64    `json:"createdAt"`
 	UpdatedAt        int64    `json:"updatedAt"`
 	// IsFocus marks a task the user has chosen to focus on today.
