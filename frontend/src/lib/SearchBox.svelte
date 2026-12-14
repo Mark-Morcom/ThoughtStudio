@@ -49,11 +49,11 @@
 </script>
 
 <div class="searchbox">
-  <input bind:this={inputEl} id="global-search" class="searchbox-input" type="search" role="combobox" aria-expanded={open}
+  <input bind:this={inputEl} id="global-search" class="searchbox-input" type="search" role="combobox" aria-expanded={open} aria-controls="searchbox-drop"
     aria-label={tr('search.title')} placeholder={tr('search.placeholder')}
     bind:value={query} {oninput} {onkeydown} {onblur} onfocus={() => { if (results) open = true }} />
   {#if open && results}
-    <div class="searchbox-drop" role="listbox">
+    <div class="searchbox-drop" id="searchbox-drop" role="listbox">
       {#each results as r, i (r.task.id)}
         <button type="button" role="option" aria-selected={i === activeIdx} class="searchbox-hit" class:active={i === activeIdx} onmousedown={(e) => { e.preventDefault(); pick(r) }}>
           <span class="hit-title" class:done={r.task.completedAt}>{r.task.title}</span>

@@ -462,6 +462,7 @@
             {/each}
           </div>
           {#each days as day}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="tg-col" class:today={day === today()}
               class:drop-hint={drag && drag.kind === 'move' && drag.dayDelta !== 0 && day === days[days.indexOf(drag.day) + drag.dayDelta]}
               onpointerdown={(e) => startCreate(e, day)}>
@@ -478,6 +479,7 @@
                   <span class="tb-time">{fmtMin(blk.startMin + (drag && drag.key === blk.key && drag.kind === 'move' ? drag.minDelta : 0))}</span>
                   <span class="tb-title">{blk.kind === 'event' ? blk.o.event.title : blk.t.title}</span>
                   {#if blk.kind === 'event'}
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <span class="tb-resize" onpointerdown={(e) => startResize(e, day, blk)}></span>
                   {/if}
                 </div>
@@ -561,7 +563,7 @@
   .cell-head { display: flex; justify-content: space-between; align-items: center; }
   .num { font-size: 11px; color: var(--mute); }
   .cell-add { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 12px; padding: 0 3px; opacity: 0; }
-  .cell:hover .cell-add, .day-col:hover .cell-add { opacity: 1; }
+  .cell:hover .cell-add { opacity: 1; }
   .cell-add:hover { color: var(--accent); }
 
   .ev {

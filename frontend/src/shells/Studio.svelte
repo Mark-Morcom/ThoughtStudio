@@ -60,7 +60,7 @@
 
   // search
   let query = $state('')
-  let searchBox
+  let searchBox = $state()
   let results = $state(null)
 
   // dashboard quick add

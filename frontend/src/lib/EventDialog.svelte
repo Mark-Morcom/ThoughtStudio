@@ -20,15 +20,30 @@
   }
   function today() { return new Date().toISOString().slice(0, 10) }
 
-  let title = $state(event?.title ?? '')
-  let evDay = $state(event?.day ?? day ?? today())
-  let endDay = $state(event?.endDay ?? '')
-  let timed = $state(event?.startMin != null || (!event && startMin != null))
-  let startT = $state(minToTime(event?.startMin ?? startMin) || '09:00')
-  let endT = $state(minToTime(event?.endMin ?? endMin) || '10:00')
-  let recurrence = $state(event?.recurrence ?? '')
-  let until = $state(event?.until ?? '')
-  let notes = $state(event?.notes ?? '')
+  function initialForm(ev, d, sMin, eMin) {
+    return {
+      title: ev?.title ?? '',
+      evDay: ev?.day ?? d ?? today(),
+      endDay: ev?.endDay ?? '',
+      timed: ev?.startMin != null || (!ev && sMin != null),
+      startT: minToTime(ev?.startMin ?? sMin) || '09:00',
+      endT: minToTime(ev?.endMin ?? eMin) || '10:00',
+      recurrence: ev?.recurrence ?? '',
+      until: ev?.until ?? '',
+      notes: ev?.notes ?? '',
+    }
+  }
+  // svelte-ignore state_referenced_locally
+  const init = initialForm(event, day, startMin, endMin)
+  let title = $state(init.title)
+  let evDay = $state(init.evDay)
+  let endDay = $state(init.endDay)
+  let timed = $state(init.timed)
+  let startT = $state(init.startT)
+  let endT = $state(init.endT)
+  let recurrence = $state(init.recurrence)
+  let until = $state(init.until)
+  let notes = $state(init.notes)
   let err = $state('')
   let busy = $state(false)
 
@@ -68,7 +83,7 @@
 </script>
 
 <div class="evd-backdrop">
-  <div class="evd" role="dialog" aria-label={tr(event?.id ? 'ev.edit' : 'ev.new')} onkeydown={key}>
+  <div class="evd" role="dialog" tabindex="-1" aria-label={tr(event?.id ? 'ev.edit' : 'ev.new')} onkeydown={key}>
     <h3>{tr(event?.id ? 'ev.edit' : 'ev.new')}</h3>
     <input class="ttl" bind:value={title} placeholder={tr('ev.title')} use:focus />
     <div class="row">
