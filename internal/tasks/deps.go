@@ -61,6 +61,10 @@ func assertNoPathTx(ctx context.Context, tx *sql.Tx, taskID, depID string) error
 				stack = append(stack, d)
 			}
 		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
 		rows.Close()
 	}
 	return nil

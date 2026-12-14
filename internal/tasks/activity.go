@@ -6,7 +6,7 @@ import (
 
 // ActivityEvent is one observed lifecycle moment for a task.
 type ActivityEvent struct {
-	Kind   string `json:"kind"`   // created | moved | completed | reopened | archived | unarchived | archive_pinned | archive_unpinned
+	Kind   string `json:"kind"`   // created | moved | completed | reopened | archived | unarchived | archive_pinned | archive_unpinned | deleted | restored
 	Detail string `json:"detail"` // for 'moved': milestone id
 	At     int64  `json:"at"`     // unix seconds
 }

@@ -337,6 +337,10 @@ WHERE deleted_at IS NULL AND completed_at IS NULL GROUP BY milestone_id`)
 		}
 		counts[id] = n
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	rows.Close()
 	out := make([]MilestoneCount, 0, len(ms))
 	for _, m := range ms {
@@ -469,7 +473,7 @@ WHERE id IN (SELECT sid FROM sub) AND deleted_at IS NOT NULL`, id, now())
 		if n, _ := res.RowsAffected(); n == 0 {
 			return ErrNotFound
 		}
-		return nil
+		return logEventTx(s.ctx(), tx, id, "restored", "")
 	})
 }
 

@@ -332,6 +332,9 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 			l string
 		}{t, lname})
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	out := []SearchResult{}
 	for _, h := range hits {
 		r := SearchResult{Task: h.t, ListName: h.l}
@@ -572,6 +575,9 @@ func (s *Service) DeleteTask(id string) error {
 				`UPDATE tasks SET deleted_at=?, updated_at=? WHERE id=?`, now(), now(), tid); err != nil {
 				return err
 			}
+			if err := logEventTx(s.ctx(), tx, tid, "deleted", ""); err != nil {
+				return err
+			}
 		}
 		// Ancestors' derived milestones may need recomputing now that this
 		// subtree no longer counts.
@@ -747,6 +753,10 @@ func insertAtTx(ctx context.Context, tx *sql.Tx, listID string, parentID *string
 			return err
 		}
 		sibs = append(sibs, s)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	// Remove id, then insert at clamped index.
