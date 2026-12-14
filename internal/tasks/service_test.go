@@ -334,6 +334,38 @@ func TestSearchAcrossLevels(t *testing.T) {
 	}
 }
 
+func TestSearchBreadcrumbOrder(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+	l := mustList(t, s, "L")
+	root := mustTask(t, s, l.ID, nil, "Root")
+	mid := mustTask(t, s, l.ID, ptr(root.ID), "Mid")
+	mustTask(t, s, l.ID, ptr(mid.ID), "leaf-target")
+
+	res, err := s.Search("leaf-target")
+	if err != nil || len(res) != 1 {
+		t.Fatalf("search: %v %+v", err, res)
+	}
+	bc := res[0].Breadcrumb
+	if len(bc) != 2 || bc[0].ID != root.ID || bc[1].ID != mid.ID {
+		t.Fatalf("breadcrumb root->parent order wrong: %+v", bc)
+	}
+
+	// Deleting mid tombstones the whole subtree (DeleteTask cascades), so the
+	// leaf disappears from search entirely — live hits can't have deleted
+	// ancestors.
+	if err := s.DeleteTask(mid.ID); err != nil {
+		t.Fatal(err)
+	}
+	res, err = s.Search("leaf-target")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res) != 0 {
+		t.Fatalf("deleted subtree still searchable: %+v", res)
+	}
+}
+
 func TestDueOnOrBefore(t *testing.T) {
 	s, done := newSvc(t)
 	defer done()

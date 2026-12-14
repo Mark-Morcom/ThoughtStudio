@@ -335,14 +335,89 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	// Build breadcrumbs without per-hit queries: one pass for the parent
+	// map, one chunked IN() load for every ancestor row involved.
+	prows, err := s.readQuery(s.ctx(), `SELECT id, parent_id FROM tasks`)
+	if err != nil {
+		return nil, err
+	}
+	parentOf := map[string]string{}
+	for prows.Next() {
+		var id string
+		var p sql.NullString
+		if err := prows.Scan(&id, &p); err != nil {
+			prows.Close()
+			return nil, err
+		}
+		if p.Valid {
+			parentOf[id] = p.String
+		}
+	}
+	if err := prows.Err(); err != nil {
+		prows.Close()
+		return nil, err
+	}
+	prows.Close()
+
+	chains := make(map[string][]string, len(hits))
+	need := map[string]bool{}
+	for _, h := range hits {
+		seen := map[string]bool{h.t.ID: true}
+		for pid := h.t.ParentID; pid != nil && *pid != ""; {
+			aid := *pid
+			if seen[aid] {
+				break
+			}
+			seen[aid] = true
+			chains[h.t.ID] = append(chains[h.t.ID], aid) // parent -> root
+			need[aid] = true
+			next, ok := parentOf[aid]
+			if !ok {
+				break
+			}
+			pid = &next
+		}
+	}
+
+	byID := map[string]Task{}
+	ids := make([]string, 0, len(need))
+	for id := range need {
+		ids = append(ids, id)
+	}
+	for i := 0; i < len(ids); i += 500 {
+		chunk := ids[i:min(i+500, len(ids))]
+		ph := "?" + strings.Repeat(",?", len(chunk)-1)
+		args := make([]any, len(chunk))
+		for j, id := range chunk {
+			args[j] = id
+		}
+		arows, err := s.readQuery(s.ctx(),
+			`SELECT `+taskCols+` FROM tasks t WHERE t.deleted_at IS NULL AND t.id IN (`+ph+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for arows.Next() {
+			t, err := scanTask(arows)
+			if err != nil {
+				arows.Close()
+				return nil, err
+			}
+			byID[t.ID] = t
+		}
+		if err := arows.Err(); err != nil {
+			arows.Close()
+			return nil, err
+		}
+		arows.Close()
+	}
+
 	out := []SearchResult{}
 	for _, h := range hits {
 		r := SearchResult{Task: h.t, ListName: h.l}
-		if ancs, err := ancestorIDs(s.ctx(), s.db.DB(), h.t.ID); err == nil {
-			for i := len(ancs) - 1; i >= 0; i-- {
-				if t, err := s.taskByID(s.ctx(), s.db.DB(), ancs[i]); err == nil {
-					r.Breadcrumb = append(r.Breadcrumb, t)
-				}
+		chain := chains[h.t.ID]
+		for i := len(chain) - 1; i >= 0; i-- {
+			if t, ok := byID[chain[i]]; ok {
+				r.Breadcrumb = append(r.Breadcrumb, t)
 			}
 		}
 		out = append(out, r)

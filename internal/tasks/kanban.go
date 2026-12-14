@@ -219,7 +219,7 @@ func (s *Service) propagateMilestoneTx(ctx context.Context, tx *sql.Tx, id strin
 		if err := tx.QueryRowContext(ctx, `
 SELECT m.id FROM tasks t JOIN milestones m ON m.id=t.milestone_id
 WHERE t.parent_id=? AND t.deleted_at IS NULL AND t.completed_at IS NULL AND m.deleted_at IS NULL
-ORDER BY m.sort_order DESC, m.id DESC LIMIT 1`, a).Scan(&target); err != nil {
+ORDER BY m.sort_order DESC, m.id DESC LIMIT 1`, a).Scan(&target); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if target.Valid {
