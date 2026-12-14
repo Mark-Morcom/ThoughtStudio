@@ -361,7 +361,7 @@
     const day = 86400
     const nowSec = Math.floor(Date.now() / 1000)
     switch (archRange) {
-      case 'today': return nowSec - (nowSec % day)
+      case 'today': { const d = new Date(); d.setHours(0, 0, 0, 0); return Math.floor(d.getTime() / 1000) }
       case 'week': return nowSec - 7 * day
       case 'month': return nowSec - 30 * day
       case 'year': return nowSec - 365 * day

@@ -49,9 +49,6 @@ func (s *TaskService) TasksIn(envID string, listID string, parentID *string) ([]
 func (s *TaskService) AllTasks(envID string) ([]tasks.Task, error) {
 	return s.scoped(envID).AllTasks()
 }
-func (s *TaskService) Completed(envID string) ([]tasks.Task, error) {
-	return s.scoped(envID).Archived()
-}
 func (s *TaskService) Archived(envID string) ([]tasks.Task, error) {
 	return s.scoped(envID).Archived()
 }

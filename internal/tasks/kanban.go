@@ -165,7 +165,7 @@ func (s *Service) SetMilestone(id, milestoneID string) error {
 				return err
 			}
 			if _, err := tx.ExecContext(s.ctx(),
-				`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
+				`UPDATE tasks SET completed_at=NULL, archived_at=NULL, archive_pinned=0, updated_at=? WHERE id=?`, now(), id); err != nil {
 				return err
 			}
 			var toReopen []string

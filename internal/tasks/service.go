@@ -202,9 +202,6 @@ ORDER BY t.list_id, t.sort_order, t.rowid`)
 	return out, rows.Err()
 }
 
-// Completed is kept as a thin alias for Archived for compatibility.
-func (s *Service) Completed() ([]Task, error) { return s.Archived() }
-
 func (s *Service) Detail(id string) (TaskDetail, error) {
 	var d TaskDetail
 	var err error

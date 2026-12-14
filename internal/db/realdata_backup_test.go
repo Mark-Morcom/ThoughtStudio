@@ -39,19 +39,19 @@ func TestRealBackupRestoreRoundtrip(t *testing.T) {
 		}
 		return out
 	}
-	_ = counts
-	// Damage the live db, restore, verify.
+	// Damage the live db, restore, verify row counts match the source.
+	want := counts(d.DB())
 	if _, err := d.DB().Exec(`UPDATE tasks SET title='corrupted'`); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.Restore(bak); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	var tasks, events int
-	d.DB().QueryRow(`SELECT COUNT(*) FROM tasks`).Scan(&tasks)
-	d.DB().QueryRow(`SELECT COUNT(*) FROM task_events`).Scan(&events)
-	if tasks != 20 || events != 15 {
-		t.Fatalf("round-trip counts wrong: tasks=%d events=%d", tasks, events)
+	got := counts(d.DB())
+	for table, n := range want {
+		if got[table] != n {
+			t.Fatalf("round-trip %s: got %d, want %d", table, got[table], n)
+		}
 	}
 	// Identity survives: no integer ids, referential integrity intact.
 	var dangling int
