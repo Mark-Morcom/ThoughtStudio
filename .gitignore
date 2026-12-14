@@ -10,7 +10,7 @@ build/flatpak/repo/
 *.db-shm
 *.pre-migration-backup
 *.pre-restore-backup
-thoughtcompass
+/thoughtcompass
 
 # snap build artifacts
 build/snap/project/src/
