@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtstudio.desktop</launchable>
   <releases>
+    <release version="0.27.5" date="2026-12-14">
+      <description><p>New: completed work now leaves the board on its own. Finished tasks sit in Done for a retention window (48 hours by default; configurable in Settings), fade gently over their final day, then move to the archive — where they stay searchable and recoverable. Pin a completed task to keep it on the board, or archive it immediately. The archive gains search and completion-date filtering, and a weekly completion count keeps finished work acknowledged. Fix: dragging a completed card back to a work column now fully reactivates it.</p></description>
+    </release>
     <release version="0.27.4" date="2026-12-13">
       <description><p>Foundation: deletions of board columns, task dependencies, environments and scope configuration are now soft — recorded as tombstones rather than erased. Invisible in daily use; this is what will let future synchronisation propagate deletions correctly between devices.</p></description>
     </release>
