@@ -28,4 +28,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace github.com/wailsapp/wails/v3 => github.com/Mark-Morcom/wails/v3 v3.1.1-0.20261213091942-5b11708c73c8
+replace github.com/wailsapp/wails/v3 => github.com/Mark-Morcom/wails/v3 v3.1.1-0.20261215075717-d4832191a78c
