@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Όνομα υποεργασίας…',
   'detail.completedSection': 'Ολοκληρωμένες ({n})',
   'detail.completedAt': 'Ολοκληρώθηκε {ts}',
+  'detail.archivedAt': 'Αρχειοθετήθηκε {ts}',
   'detail.createdAt': 'Δημιουργήθηκε {ts}',
   'detail.delete': 'Διαγραφή εργασίας',
   'detail.focusOn': '★ Στη σημερινή εστίαση',

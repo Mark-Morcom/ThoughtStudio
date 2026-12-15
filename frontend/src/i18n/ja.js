@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'サブタスク名…',
   'detail.completedSection': '完了 ({n})',
   'detail.completedAt': '完了 {ts}',
+  'detail.archivedAt': '{ts} \u306b\u30a2\u30fc\u30ab\u30a4\u30d6',
   'detail.createdAt': '作成 {ts}',
   'detail.delete': 'タスクを削除',
   'detail.focusOn': '★ 今日のフォーカス中',

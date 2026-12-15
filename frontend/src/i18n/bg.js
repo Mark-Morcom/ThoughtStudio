@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Име на подзадачата…',
   'detail.completedSection': 'Завършени ({n})',
   'detail.completedAt': 'Завършена {ts}',
+  'detail.archivedAt': '\u0410\u0440\u0445\u0438\u0432\u0438\u0440\u0430\u043d\u043e {ts}',
   'detail.createdAt': 'Създадена {ts}',
   'detail.delete': 'Изтрий задачата',
   'detail.focusOn': '★ В днешния фокус',

@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Részfeladat neve…',
   'detail.completedSection': 'Kész ({n})',
   'detail.completedAt': 'Kész {ts}',
+  'detail.archivedAt': 'Archiválva {ts}',
   'detail.createdAt': 'Létrehozva {ts}',
   'detail.delete': 'Feladat törlése',
   'detail.focusOn': '★ A mai fókuszban',

@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Numele subsarcinii…',
   'detail.completedSection': 'Finalizate ({n})',
   'detail.completedAt': 'Finalizată {ts}',
+  'detail.archivedAt': 'Arhivat {ts}',
   'detail.createdAt': 'Creată {ts}',
   'detail.delete': 'Șterge sarcina',
   'detail.focusOn': '★ În concentrarea de azi',

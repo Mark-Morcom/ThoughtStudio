@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Deloppgavenavn…',
   'detail.completedSection': 'Fullført ({n})',
   'detail.completedAt': 'Fullført {ts}',
+  'detail.archivedAt': 'Arkivert {ts}',
   'detail.createdAt': 'Opprettet {ts}',
   'detail.delete': 'Slett oppgave',
   'detail.focusOn': '★ I dagens fokus',

@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Osatehtävän nimi…',
   'detail.completedSection': 'Valmiit ({n})',
   'detail.completedAt': 'Valmis {ts}',
+  'detail.archivedAt': 'Arkistoitu {ts}',
   'detail.createdAt': 'Luotu {ts}',
   'detail.delete': 'Poista tehtävä',
   'detail.focusOn': '★ Tämän päivän fokuksessa',

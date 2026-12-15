@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Alt görev adı…',
   'detail.completedSection': 'Tamamlananlar ({n})',
   'detail.completedAt': 'Tamamlandı {ts}',
+  'detail.archivedAt': 'Arşivlendi {ts}',
   'detail.createdAt': 'Oluşturuldu {ts}',
   'detail.delete': 'Görevi sil',
   'detail.focusOn': '★ Bugünün odağında',

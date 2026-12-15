@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': '子任务名称…',
   'detail.completedSection': '已完成 ({n})',
   'detail.completedAt': '完成于 {ts}',
+  'detail.archivedAt': '\u5df2\u4e8e {ts} \u5f52\u6863',
   'detail.createdAt': '创建于 {ts}',
   'detail.delete': '删除任务',
   'detail.focusOn': '★ 在今日焦点中',

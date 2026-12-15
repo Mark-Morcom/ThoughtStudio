@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Nazwa podzadania…',
   'detail.completedSection': 'Ukończone ({n})',
   'detail.completedAt': 'Ukończone {ts}',
+  'detail.archivedAt': 'Zarchiwizowano {ts}',
   'detail.createdAt': 'Utworzone {ts}',
   'detail.delete': 'Usuń zadanie',
   'detail.focusOn': '★ W dzisiejszym skupieniu',

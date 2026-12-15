@@ -92,6 +92,7 @@ export default {
   'detail.subtaskName': 'Nombre de la subtarea…',
   'detail.completedSection': 'Completadas ({n})',
   'detail.completedAt': 'Completada {ts}',
+  'detail.archivedAt': 'Archivado {ts}',
   'detail.createdAt': 'Creada {ts}',
   'detail.delete': 'Eliminar tarea',
   'detail.focusOn': '★ En el enfoque de hoy',

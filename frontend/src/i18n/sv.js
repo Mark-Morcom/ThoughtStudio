@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Deluppgiftsnamn…',
   'detail.completedSection': 'Slutförda ({n})',
   'detail.completedAt': 'Slutförd {ts}',
+  'detail.archivedAt': 'Arkiverad {ts}',
   'detail.createdAt': 'Skapad {ts}',
   'detail.delete': 'Ta bort uppgift',
   'detail.focusOn': '★ I dagens fokus',

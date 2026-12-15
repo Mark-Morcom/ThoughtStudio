@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Nome della sotto-attività…',
   'detail.completedSection': 'Completate ({n})',
   'detail.completedAt': 'Completata {ts}',
+  'detail.archivedAt': 'Archiviato {ts}',
   'detail.createdAt': 'Creata {ts}',
   'detail.delete': 'Elimina attività',
   'detail.focusOn': '★ Nel focus di oggi',

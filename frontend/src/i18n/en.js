@@ -185,6 +185,7 @@ export default {
   'detail.subtaskName': 'Subtask name…',
   'detail.completedSection': 'Completed ({n})',
   'detail.completedAt': 'Completed {ts}',
+  'detail.archivedAt': 'Archived {ts}',
   'detail.createdAt': 'Created {ts}',
   'detail.delete': 'Delete task',
   'detail.focusOn': '★ In today’s focus',

@@ -92,6 +92,7 @@ export default {
   'detail.subtaskName': 'Subtaaknaam…',
   'detail.completedSection': 'Voltooi ({n})',
   'detail.completedAt': 'Voltooi {ts}',
+  'detail.archivedAt': 'Geargiveer {ts}',
   'detail.createdAt': 'Geskep {ts}',
   'detail.delete': 'Skrap taak',
   'detail.focusOn': '★ In vandag se fokus',

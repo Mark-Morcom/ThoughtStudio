@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Naam subtaak…',
   'detail.completedSection': 'Voltooid ({n})',
   'detail.completedAt': 'Voltooid {ts}',
+  'detail.archivedAt': 'Gearchiveerd {ts}',
   'detail.createdAt': 'Gemaakt {ts}',
   'detail.delete': 'Taak verwijderen',
   'detail.focusOn': '★ In focus van vandaag',

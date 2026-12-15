@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'Názov podúlohy…',
   'detail.completedSection': 'Dokončené ({n})',
   'detail.completedAt': 'Dokončené {ts}',
+  'detail.archivedAt': 'Archivované {ts}',
   'detail.createdAt': 'Vytvorené {ts}',
   'detail.delete': 'Zmazať úlohu',
   'detail.focusOn': '★ V dnešnom sústredení',

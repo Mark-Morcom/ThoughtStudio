@@ -118,6 +118,15 @@
     onClose(); onChanged?.()
   }
 
+  async function restoreArchive() {
+    err = ''
+    try {
+      await TaskService.UnarchiveTask(detail.task.id)
+      await load(detail.task.id)
+      onChanged?.()
+    } catch (e) { err = String(e?.message ?? e) }
+  }
+
   async function postpone(days) {
     err = ''
     try {
@@ -359,11 +368,16 @@
     </div>
 
     <div class="meta">
+      {#if detail.task.archivedAt}<div class="arch-line">{tr('detail.archivedAt', { ts: fmt(detail.task.archivedAt) })}</div>{/if}
+      {#if detail.task.archivePinned}<div>{tr('archive.pinned')}</div>{/if}
       {#if detail.task.completedAt}<div>{tr('detail.completedAt', { ts: fmt(detail.task.completedAt) })}</div>{/if}
       <div>{tr('detail.createdAt', { ts: fmt(detail.task.createdAt) })}</div>
     </div>
 
     <div class="actions">
+      {#if detail.task.archivedAt}
+        <button class="ghost" onclick={restoreArchive}>{tr('archive.restore')}</button>
+      {/if}
       <button class="danger" onclick={del}>{tr('detail.delete')}</button>
     </div>
   </div>
@@ -429,7 +443,10 @@
   .add-input { padding: 4px 8px; border: 1px solid var(--accent); border-radius: 5px; font-size: 13px; outline: none; }
   .done-toggle { align-self: flex-start; border: 0; background: none; color: var(--mute); font-size: 12px; cursor: pointer; padding: 4px 0; }
   .meta { font-size: 11px; color: var(--mute); display: flex; flex-direction: column; gap: 2px; }
-  .actions { border-top: 1px solid var(--line); padding-top: 12px; }
+  .actions { border-top: 1px solid var(--line); padding-top: 12px; display: flex; gap: 8px; }
+  .arch-line { color: var(--accent); }
+  .ghost { border: 1px solid var(--line); background: none; color: var(--ink); padding: 5px 12px; border-radius: 5px; cursor: pointer; }
+  .ghost:hover { border-color: var(--accent); color: var(--accent); }
   .blocked-note { font-size: 12.5px; color: var(--mute); margin: 4px 0 0; }
   .dep-in { width: 170px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; font-size: 12px; background: var(--card); color: var(--ink); }
   .dep-hits { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }

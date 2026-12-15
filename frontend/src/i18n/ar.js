@@ -83,6 +83,7 @@ export default {
   'detail.subtaskName': 'اسم المهمة الفرعية…',
   'detail.completedSection': 'مكتملة ({n})',
   'detail.completedAt': 'اكتملت {ts}',
+  'detail.archivedAt': 'مؤرشف {ts}',
   'detail.createdAt': 'أُنشئت {ts}',
   'detail.delete': 'حذف المهمة',
   'detail.focusOn': '★ في تركيز اليوم',
