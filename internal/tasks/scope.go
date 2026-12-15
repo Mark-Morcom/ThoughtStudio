@@ -66,8 +66,21 @@ func (s *Service) EnvironmentScope(id string) (EnvironmentScope, error) {
 		}
 	}
 	if scope.DefaultParentID != "" {
-		if err := s.db.DB().QueryRowContext(s.ctx(), `SELECT list_id FROM tasks WHERE id=?`, scope.DefaultParentID).Scan(&scope.DefaultListID); err != nil {
+		err := s.db.DB().QueryRowContext(s.ctx(), `SELECT list_id FROM tasks WHERE id=? AND deleted_at IS NULL`, scope.DefaultParentID).Scan(&scope.DefaultListID)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			scope.DefaultParentID = ""
+		case err != nil:
 			return scope, err
+		}
+	}
+	if scope.DefaultListID != "" {
+		var ok bool
+		if err := s.db.DB().QueryRowContext(s.ctx(), `SELECT EXISTS(SELECT 1 FROM lists WHERE id=? AND deleted_at IS NULL)`, scope.DefaultListID).Scan(&ok); err != nil {
+			return scope, err
+		}
+		if !ok {
+			scope.DefaultListID = ""
 		}
 	}
 	return scope, nil

@@ -169,3 +169,48 @@ func TestScopedCaptureStaysVisibleAndPreservesGlobalEngine(t *testing.T) {
 		t.Fatal("removing membership deleted captured task")
 	}
 }
+
+func TestScopeOrphanedCaptureParentFallsBackToList(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	list, _ := s.CreateList("Capture list", "")
+	parent, _ := s.CreateTask(list.ID, nil, "Capture parent")
+	env, _ := s.CreateEnvironment("Orphan scope")
+	if _, err := s.SaveEnvironmentScope(env.ID, EnvironmentScope{Mode: "selected", ListIDs: []string{list.ID}, DefaultListID: list.ID, DefaultParentID: parent.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteTask(parent.ID); err != nil {
+		t.Fatal(err)
+	}
+	scope, err := s.EnvironmentScope(env.ID)
+	if err != nil {
+		t.Fatalf("scope unreadable after capture parent deletion: %v", err)
+	}
+	if scope.DefaultParentID != "" || scope.DefaultListID != list.ID {
+		t.Fatalf("orphaned capture parent not dropped: %+v", scope)
+	}
+	captured, err := s.InEnvironment(env.ID).QuickCapture("Still captured")
+	if err != nil || captured.ParentID != nil || captured.ListID != list.ID {
+		t.Fatalf("capture blocked by deleted parent: %+v %v", captured, err)
+	}
+}
+
+func TestScopeOrphanedCaptureListClearsDestination(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	list, _ := s.CreateList("Doomed list", "")
+	env, _ := s.CreateEnvironment("List orphan scope")
+	if _, err := s.SaveEnvironmentScope(env.ID, EnvironmentScope{Mode: "selected", ListIDs: []string{list.ID}, DefaultListID: list.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteList(list.ID); err != nil {
+		t.Fatal(err)
+	}
+	scope, err := s.EnvironmentScope(env.ID)
+	if err != nil {
+		t.Fatalf("scope unreadable after capture list deletion: %v", err)
+	}
+	if scope.DefaultListID != "" {
+		t.Fatalf("orphaned capture list not dropped: %+v", scope)
+	}
+}
